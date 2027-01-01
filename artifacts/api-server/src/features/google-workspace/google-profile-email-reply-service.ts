@@ -1,3 +1,4 @@
+import { digestRaw, type MessagePurpose } from "../marketing-suppression/policy";
 import { buildGmailRawMessage } from "./google-api-client";
 import { PostgresGoogleConnectionRepository } from "./google-connection-repository";
 import type { GoogleGmailDeliveryClient } from "./google-gmail-delivery-client";
@@ -73,6 +74,7 @@ export class GoogleProfileEmailReplyService {
     organizationId: string;
     conversationId: string;
     bodyText: string;
+    messagePurpose?: MessagePurpose;
     actorId: string;
   }): Promise<{
     conversation: ArchivedProfileEmailThread;
@@ -105,7 +107,12 @@ export class GoogleProfileEmailReplyService {
     const connected = await this.connection.createGmailDeliveryClient();
     if (!connected) throw new Error("GOOGLE_WORKSPACE_NOT_CONNECTED");
     const subject = replySubject(conversation.subject);
-    const raw = buildGmailRawMessage({ to, subject, body: bodyText });
+    const raw = buildGmailRawMessage({ to, subject, body: bodyText, messagePurpose:input.messagePurpose });
+    if(input.messagePurpose && input.messagePurpose!=='marketing') {
+      const {marketingSuppression}=await import('../marketing-suppression/runtime');
+      await marketingSuppression.db.query('INSERT INTO marketing_message_classifications(digest,purpose,evidence,actor_id) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',
+       [digestRaw(raw),input.messagePurpose,`Owner classified a reply in conversation ${conversation.id}; incoming message ${conversation.messages.filter(m=>m.direction==='incoming').at(-1)?.id??'unavailable'}`,input.actorId]);
+    }
     const latestThreadId = conversation.providerThreadIds.at(-1) ?? null;
 
     let sent;

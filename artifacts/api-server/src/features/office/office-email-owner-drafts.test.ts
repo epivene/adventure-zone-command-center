@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -23,6 +24,7 @@ beforeAll(async () => {
     INSERT INTO contacts VALUES ('${contactId}', ' Fair@Example.org ');
     INSERT INTO organization_contacts VALUES ('${organizationId}', '${contactId}', true);
   `);
+  await installMarketingSuppressionTestSchema(client);
 });
 afterAll(() => client.close());
 describe("owner draft persistence", () => {

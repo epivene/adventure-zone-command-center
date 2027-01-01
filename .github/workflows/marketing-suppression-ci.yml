@@ -1,0 +1,54 @@
+name: Marketing suppression checks
+on:
+  pull_request:
+    paths:
+      - 'artifacts/api-server/src/**'
+      - 'artifacts/adventure-zone/src/**'
+      - 'lib/db/migrations/20270101_marketing_suppression.sql'
+      - 'scripts/migrate-marketing-suppression.ts'
+      - '.github/workflows/marketing-suppression-ci.yml'
+permissions:
+  contents: read
+jobs:
+  suppression:
+    runs-on: ubuntu-latest
+    env:
+      # Import-only DSN. Tests use isolated PGlite or explicitly injected SQL/provider doubles.
+      DATABASE_URL: postgresql://test:test@127.0.0.1:1/test
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck:libs
+      - name: Suppression behavior and existing mail boundaries
+        run: >-
+          pnpm --filter @workspace/api-server exec vitest run
+          src/features/marketing-suppression
+          src/features/google-workspace/google-gmail-delivery.test.ts
+          src/features/google-workspace/google-gmail-bound-send.test.ts
+          src/features/google-workspace/google-connection-repository.test.ts
+          src/features/google-workspace/google-gmail-delivery-connection.test.ts
+          src/features/office/mail-delivery.test.ts
+          src/features/office/office-email-send-coordinator.test.ts
+          src/features/assistant-workspace/draft-store.test.ts
+          src/features/assistant-workspace/draft-tools.test.ts
+          src/features/follow-ups/com-draft-context.test.ts
+          src/features/opportunity-email/ready-to-send-service.test.ts
+          src/features/opportunity-email/production-ready-to-send-source.test.ts
+          --maxWorkers=1 --no-file-parallelism --hookTimeout=20000 --testTimeout=20000
+      - name: Email, queue and preference badge UI
+        run: >-
+          pnpm --filter @workspace/adventure-zone exec vitest run
+          src/components/profiles/marketing-opt-out-badge.test.tsx
+          src/components/google-workspace/profile-google-email-panel.test.tsx
+          src/components/today/follow-up-board.test.tsx
+          --maxWorkers=1 --no-file-parallelism
+      - run: pnpm --filter @workspace/api-server build
+      - run: pnpm --filter @workspace/adventure-zone build

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MailConfigurationError, createMailDeliveryFromEnv, type SmtpTransportFactory } from "./mail-delivery";
 
+vi.mock('../marketing-suppression/runtime',()=>({marketingSuppression:{assertRaw:vi.fn(async()=>({purpose:'marketing'})),assertSyncReady:vi.fn(async()=>{})}}));
 afterEach(() => {
   for (const key of ["OFFICE_MAIL_SMTP_HOST","OFFICE_MAIL_SMTP_PORT","OFFICE_MAIL_SMTP_SECURE","OFFICE_MAIL_SMTP_USER","OFFICE_MAIL_SMTP_PASSWORD","OFFICE_MAIL_FROM"]) delete process.env[key];
 });
@@ -24,7 +25,7 @@ describe("owner mail delivery", () => {
     await expect(delivery.send({ to: "fair@example.org", subject: "Hello", body: "Email body" })).resolves.toEqual({ messageId: "message-123" });
 
     expect(factory).toHaveBeenCalledWith(expect.objectContaining({ host: "smtp.example.com", port: 587, secure: false, user: "mailer@example.com", password: "secret" }));
-    expect(send).toHaveBeenCalledWith({ from: "Adventure Zone <bookings@example.com>", to: "fair@example.org", subject: "Hello", text: "Email body" });
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from: "Adventure Zone <bookings@example.com>", to: "fair@example.org", subject: "Hello", text: "Email body" }));
   });
 
   it("normalizes spaces from a copied Google app password", () => {

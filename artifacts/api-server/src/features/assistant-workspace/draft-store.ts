@@ -1,3 +1,6 @@
+import { purposeForTemplate } from "../marketing-suppression/message-purpose";
+import { promotionalContent } from "../marketing-suppression/policy";
+import { MarketingSuppressionService } from "../marketing-suppression/service";
 import { randomUUID } from "node:crypto";
 import type { Queryable } from "./contracts";
 import { draftFingerprint } from "./draft-tools";
@@ -39,6 +42,14 @@ export class DraftStore {
     id: string = randomUUID(),
   ): Promise<WorkspaceDraft> {
     const content = clean(raw);
+    const purpose=await purposeForTemplate(this.db,content.templateId);
+    await new MarketingSuppressionService(this.db).assertRecipients([...content.to,...content.cc],purpose,content.organizationId??undefined);
+    if(purpose==='marketing' && content.to.length===1 && !content.cc.length) {
+      content.html=promotionalContent(content.to[0],content.html,true).body;
+      const link=content.html.match(/https:\/\/[^\s"<>]+\/api\/marketing\/unsubscribe\/[\w.-]+/)?.[0];
+      // Reuse the exact token in both alternatives.
+      content.text=promotionalContent(content.to[0],content.text+(link?'\n'+link:''),false).body;
+    }
     const r = await this.db.query(
       `INSERT INTO assistant_workspace_drafts(id,actor_id,conversation_id,content,revision,message_id) SELECT $1,actor_id,id,$4::jsonb,$5,$6 FROM assistant_workspace_conversations WHERE actor_id=$2 AND id=$3 ON CONFLICT(id) DO NOTHING RETURNING *`,
       [
@@ -84,6 +95,7 @@ export class DraftStore {
     const prior = await this.get(actorId, id);
     if (!prior) throw new Error("ASSISTANT_DRAFT_NOT_FOUND");
     const content = clean({ ...prior.content, ...patch });
+    await new MarketingSuppressionService(this.db).assertRecipients([...content.to,...content.cc],await purposeForTemplate(this.db,content.templateId),content.organizationId??undefined);
     if (
       prior.content.batchId &&
       [

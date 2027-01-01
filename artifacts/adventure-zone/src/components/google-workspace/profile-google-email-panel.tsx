@@ -46,6 +46,7 @@ function ThreadDetail({
 }) {
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
+  const [replyPurpose,setReplyPurpose]=useState<"marketing"|"contract"|"invoice"|"deposit"|"requested_information"|"booking_logistics">("marketing");
   const [replyText, setReplyText] = useState("");
   const [replying, setReplying] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
@@ -76,6 +77,7 @@ function ThreadDetail({
         organizationId,
         thread.conversationId,
         bodyText,
+        replyPurpose,
       );
       onThreadUpdated(updated);
       setReplyText("");
@@ -169,6 +171,9 @@ function ThreadDetail({
           >
             Reply from the app
           </label>
+          <label className="mt-2 block text-sm">Email purpose<select aria-label="Email purpose" className="ml-2 rounded border p-2" value={replyPurpose} onChange={e=>setReplyPurpose(e.target.value as typeof replyPurpose)}>
+            <option value="marketing">Promotional outreach</option><option value="contract">Contract</option><option value="invoice">Invoice</option><option value="deposit">Deposit or payment</option><option value="requested_information">Information the recipient requested</option><option value="booking_logistics">Booking logistics</option>
+          </select></label>
           <textarea
             className="mt-2 min-h-28 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100"
             disabled={replying}

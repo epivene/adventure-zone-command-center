@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { afterEach, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { ensureAssistantWorkspaceSchema } from "../../db/assistant-workspace-startup-migration";
@@ -28,6 +29,7 @@ it("saves a neutral deposit follow-up with nine tools in five model rounds, incl
   INSERT INTO contacts VALUES('${org}','contact@example.com');
   INSERT INTO organization_contacts VALUES('${org}','${org}',true);
   INSERT INTO communication_templates VALUES('${template}','reply','Reply','v1','The Adventure Zone','<p>Hello</p>','html','[]','active',now());`);
+  await installMarketingSuppressionTestSchema(db);
   const conversations = new ConversationStore(db),
     drafts = new DraftStore(db),
     c = await conversations.create("owner", "Deposit follow-up");

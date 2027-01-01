@@ -20,6 +20,7 @@ export type QueueItem = {
   opportunityId: string | null;
   name: string;
   nextAction: string;
+  marketingSuppressed?: boolean;
   dueAt: string | null;
   status: string | null;
 };

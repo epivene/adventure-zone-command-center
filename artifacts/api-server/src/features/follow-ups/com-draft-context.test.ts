@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -25,6 +26,7 @@ INSERT INTO google_workspace_profile_email_threads VALUES('${org}','${org}');
 INSERT INTO google_workspace_profile_email_messages(conversation_id,subject,body_text,direction,internal_date_ms) VALUES('${org}','Their question','Can you send a quote?','inbound',1);
 INSERT INTO bookings(organization_id,name,status,starts_at) VALUES('${org}','2027 Fair','quote_sent','2027-06-01');
 `);
+  await installMarketingSuppressionTestSchema(db);
   return db;
 }
 afterEach(async () => {

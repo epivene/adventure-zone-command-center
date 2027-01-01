@@ -1,3 +1,5 @@
+import { purposeForTemplate } from "../marketing-suppression/message-purpose";
+import { suppressionForDrizzle } from "../marketing-suppression/drizzle";
 import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { db as database } from "@/db/client";
 import {
@@ -124,6 +126,7 @@ export class DrizzleOfficeEmailRepository {
     }
     const recipientEmail = normalizeSendableContactEmail(row.email);
     if (!recipientEmail) throw new OfficeEmailError("EMAIL_REQUIRED");
+    await suppressionForDrizzle(this.database).assertRecipients([recipientEmail],'marketing',row.organizationId);
     return {
       organizationId: row.organizationId,
       contactId: row.contactId,
@@ -701,6 +704,8 @@ export class DrizzleOfficeEmailRepository {
         input.organizationId,
         input.contactId,
       );
+      const suppression=suppressionForDrizzle(transaction);
+      await suppression.assertRecipients([recipientEmail],await purposeForTemplate(suppression.db,input.communicationTemplateId),input.organizationId);
       await this.validateTemplate(transaction, input.communicationTemplateId);
       await this.validateBooking(
         transaction,

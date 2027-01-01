@@ -1,3 +1,4 @@
+import { marketingOrganizationScopeCte } from "../marketing-suppression/organization-scope";
 import { z } from "zod";
 import {
   queueBuckets,
@@ -21,7 +22,7 @@ export const queueInput = z
 
 // Calendar dates are evaluated by PostgreSQL in Mountain time, including DST.
 // No row cap precedes counting or bucket selection.
-const candidates = `WITH candidates AS (
+const candidates = `WITH RECURSIVE ${marketingOrganizationScopeCte}, candidates AS (
  SELECT f.id,'followup' source,f.updated_at::text revision,
    COALESCE(f.organization_id,b.organization_id) organization_id,f.contact_id,f.booking_id,
    COALESCE(o.name,b.name,'Contact follow-up') name,f.kind next_action,f.due_at,b.status::text status,
@@ -58,7 +59,12 @@ const candidates = `WITH candidates AS (
  AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.organization_id=e.profile_id AND a.deleted_at IS NULL
    AND a.subject='Next step: conversation:'||e.id::text AND a.status='no_further_action' AND a.occurred_at>=e.updated_at)
 ), classified AS (
- SELECT *,CASE WHEN due_at IS NULL THEN 'needsNextStep'
+ SELECT *,EXISTS(SELECT 1 FROM marketing_suppressions s WHERE s.status='active' AND (
+  (s.scope='organization' AND EXISTS(SELECT 1 FROM marketing_organization_scope scope WHERE scope.suppression_id=s.id AND scope.organization_id=candidates.organization_id)) OR
+  (s.scope='address' AND EXISTS(SELECT 1 FROM contacts mc WHERE lower(trim(mc.email))=s.normalized_email AND (
+    mc.id=candidates.contact_id OR (candidates.contact_id IS NULL AND (to_jsonb(mc)->>'organization_id')::uuid=candidates.organization_id)
+  )))
+ )) marketing_suppressed,CASE WHEN due_at IS NULL THEN 'needsNextStep'
  WHEN (due_at AT TIME ZONE $2)::date < ($1::timestamptz AT TIME ZONE $2)::date THEN 'overdue'
  WHEN (due_at AT TIME ZONE $2)::date = ($1::timestamptz AT TIME ZONE $2)::date THEN 'today'
  ELSE 'upcoming' END bucket
@@ -102,6 +108,7 @@ export async function listWorkQueue(
       opportunityId: r.opportunity_id,
       name: r.name,
       nextAction: r.next_action,
+      marketingSuppressed: r.marketing_suppressed===true,
       dueAt: r.due_at ? new Date(r.due_at).toISOString() : null,
       status: r.status,
     })),

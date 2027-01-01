@@ -1,3 +1,6 @@
+import { MarketingSuppressionService } from "../marketing-suppression/service";
+import { purposeForTemplate } from "../marketing-suppression/message-purpose";
+import { promotionalContent } from "../marketing-suppression/policy";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -200,6 +203,13 @@ export class DraftFollowupService {
             !content.to.some((e) => e.toLowerCase() === row.email.toLowerCase())
           )
             throw new ConnectionError("CONNECTION_CONTACT_MISMATCH", 409);
+        }
+        const purpose=await purposeForTemplate(tx,content.templateId);
+        await new MarketingSuppressionService(tx).assertRecipients([...content.to,...content.cc],purpose,content.organizationId!);
+        if(purpose==='marketing'&&content.to.length===1&&!content.cc.length) {
+          content.html=promotionalContent(content.to[0],content.html,true).body;
+          const link=content.html.match(/https:\/\/[^\s"<>]+\/api\/marketing\/unsubscribe\/[\w.-]+/)?.[0];
+          content.text=promotionalContent(content.to[0],content.text+(link?'\n'+link:''),false).body;
         }
         const id = input.draftId ?? randomUUID(),
           revision = randomUUID();

@@ -1,3 +1,4 @@
+import { MarketingOptOutBadge } from "@/components/profiles/marketing-opt-out-badge";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { apiGet } from "@/lib/auth-token";
@@ -77,6 +78,7 @@ export default function ContactDetailPage({ contactId }: { contactId: string }) 
 
   return (
     <div className="mx-auto grid max-w-7xl gap-6">
+      <MarketingOptOutBadge contactId={contactId} />
       <AssistantContextRegistration kind="contact" label={fullName} recordId={contactId} />
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>

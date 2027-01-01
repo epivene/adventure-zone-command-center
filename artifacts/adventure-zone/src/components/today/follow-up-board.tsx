@@ -24,6 +24,7 @@ type Item = {
   eventYear?: number | null;
   name: string;
   nextAction: string;
+  marketingSuppressed?: boolean;
   dueAt: string | null;
   status: string | null;
 };
@@ -81,6 +82,7 @@ export function FollowUpBoard({
   const [draftProfile, setDraftProfile] = useState<{
     id: string;
     name: string;
+    contactId?: string|null;
     eventYear?: number | null;
   } | null>(null);
   const refresh = useCallback(async () => {
@@ -317,6 +319,7 @@ export function FollowUpBoard({
                       </strong>
                     ) : null}
                     <p className="break-words text-sm">{item.nextAction}</p>
+                    {item.marketingSuppressed ? <p className="font-bold text-rose-800">Marketing opt-out — promotional follow-ups are blocked. Transactional work remains available.</p> : null}
                     {item.dueAt ? (
                       <p className="text-xs text-muted-foreground">
                         {dateLabel(item.dueAt)} MT
@@ -360,6 +363,7 @@ export function FollowUpBoard({
                           onClick={() =>
                             setDraftProfile({
                               id: item.organizationId!,
+                              contactId:item.contactId,
                               name: item.name,
                               eventYear: item.eventYear,
                             })
@@ -415,6 +419,7 @@ export function FollowUpBoard({
         <ComDraftPanel
           key={`${draftProfile.id}:${draftProfile.eventYear ?? "any"}`}
           profileId={draftProfile.id}
+          contactId={draftProfile.contactId}
           name={draftProfile.name}
           eventYear={draftProfile.eventYear}
           onClose={() => setDraftProfile(null)}

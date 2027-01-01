@@ -173,7 +173,7 @@ export class WebsiteInquiryAlertWorker {
       );
       for (const recipient of this.recipients) {
         if (delivered.has(recipient.toLowerCase())) continue;
-        await delivery.send({
+        await delivery.send({messagePurpose:"booking_logistics",
           to: recipient,
           subject: `Website inquiry ${claimed.referenceCode}: ${claimed.eventName}`,
           body: conciseBody(claimed, this.inboxBaseUrl),

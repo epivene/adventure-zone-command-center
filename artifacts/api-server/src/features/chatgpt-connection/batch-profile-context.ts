@@ -1,3 +1,4 @@
+import { readMarketingPreferences } from "../marketing-suppression/context";
 import { z } from "zod";
 import {
   activeConnection, ConnectionError, inputHash, requireConnectionScope,
@@ -101,7 +102,7 @@ export class BatchProfileContextService {
         try {
           const row = await profileRow(this.db, profileId);
           const summary = profileSummary(row);
-          const profile = {...summary, details: profileDetails(row)};
+          const profile = {...summary, details: profileDetails(row),marketingPreferences:await readMarketingPreferences(this.db,profileId)};
           if (input.expectedRevisions?.[profileId] && input.expectedRevisions[profileId] !== profile.revision)
             throw new ConnectionError("CONNECTION_PROFILE_CHANGED", 409, "Profile revision changed; read it again before editing.");
           const found: Record<string, unknown> = {}, errors: Record<string, unknown> = {};

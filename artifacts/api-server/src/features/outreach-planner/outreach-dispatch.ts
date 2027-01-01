@@ -117,7 +117,7 @@ const conflict = (message: string) => new OutreachError(409, message);
 export function confirmedNoDelivery(error: unknown): boolean {
   const code = (error as { code?: string })?.code;
   // Only terminal pre-delivery rejection is retryable. Transport errors and 5xx are uncertain.
-  return [
+  return (code?.startsWith("MARKETING_") ?? false) || [
     "GOOGLE_WORKSPACE_NOT_CONNECTED",
     "GOOGLE_WORKSPACE_REAUTHORIZATION_REQUIRED",
     "GOOGLE_WORKSPACE_OAUTH_TOKEN_REQUEST_FAILED",

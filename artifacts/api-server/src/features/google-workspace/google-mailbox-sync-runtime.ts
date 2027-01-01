@@ -1,3 +1,5 @@
+import { marketingSuppression } from "../marketing-suppression/runtime";
+import { syncMarketingOptOuts } from "../marketing-suppression/sync";
 import { pool } from "@workspace/db";
 import { PostgresGoogleConnectionRepository } from "./google-connection-repository";
 import {
@@ -171,6 +173,10 @@ export async function requestCompatiblePilotSync() {
 async function tick(stopped: () => boolean) {
   const current = await connections.getCurrent();
   if (!current || current.status !== "connected") return { nextDelayMs: 60000 };
+  await schedulerLock(async () => {
+    const client=await connections.createReadClient();
+    if(client) await syncMarketingOptOuts(marketingSuppression,client,current);
+  });
   const state = (
     await pool.query(
       `SELECT mode,checkpoint,next_history_at FROM google_sync_accounts WHERE connection_id=$1`,
@@ -192,7 +198,10 @@ async function tick(stopped: () => boolean) {
         const check = await currentSyncAccount();
         if (check.id !== current.id)
           throw new SyncFailure("auth", "SYNC_ACCOUNT_CHANGED");
-        return client.getSyncThreadDetail!(id);
+        const thread=await client.getSyncThreadDetail!(id);
+        const label=(await client.listLabels()).find(l=>l.name==='AZ - Marketing Opt-Outs');
+        await marketingSuppression.observeThread(current.id,current.email,thread,label?.id);
+        return thread;
       },
       client.mailboxSync.getThreadHeaders,
     );

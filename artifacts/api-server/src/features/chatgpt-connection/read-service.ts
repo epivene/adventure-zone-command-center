@@ -1,3 +1,4 @@
+import { readMarketingPreferences } from "../marketing-suppression/context";
 import { emailReviewToolReminder } from "../email-next-step-review";
 import { readOperational } from "./operational-reads";
 import { z } from "zod";
@@ -205,6 +206,7 @@ export class ConnectionReadService {
     return {
       profile,
       requestedEventYear: input.eventYear,
+      marketingPreferences:await readMarketingPreferences(this.db,input.profileId),
       sections: {
         [section]: {
           items,

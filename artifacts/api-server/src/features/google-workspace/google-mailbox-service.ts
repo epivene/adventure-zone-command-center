@@ -302,12 +302,12 @@ export class GoogleMailboxService {
     } catch (error) {
       if (attemptStarted) {
         const code = error instanceof Error ? error.message : "";
-        const definitelyNotSent = !deliveryConfirmed && [
+        const definitelyNotSent = !deliveryConfirmed && (code.startsWith("MARKETING_") || [
           "GOOGLE_WORKSPACE_GMAIL_SEND_REJECTED", "GOOGLE_WORKSPACE_DRAFT_CHANGED",
           "GOOGLE_WORKSPACE_CONNECTION_CHANGED", "GOOGLE_WORKSPACE_REAUTHORIZATION_REQUIRED",
           "GOOGLE_WORKSPACE_OAUTH_TOKEN_REQUEST_FAILED", "GOOGLE_WORKSPACE_OAUTH_RESPONSE_INVALID",
           "GOOGLE_WORKSPACE_GMAIL_SEND_NOT_ATTEMPTED", "OUTREACH_SEND_RECHECK_FAILED",
-        ].includes(code);
+        ].includes(code));
         if (definitelyNotSent) {
           await tx.query("DELETE FROM google_workspace_mailbox_sends WHERE connection_id=$1 AND draft_id=$2 AND state='sending'", [input.connectionId,input.draftId]);
           throw error;

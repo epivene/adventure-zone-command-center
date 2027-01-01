@@ -13,6 +13,7 @@ type Opportunity = {
 };
 
 type Dependencies = {
+  marketingSuppressed?: (draft:OpportunityEmailRecord)=>Promise<boolean>;
   emails: {
     listReadyToSend(): Promise<OpportunityEmailRecord[]>;
     getById(id: string): Promise<OpportunityEmailRecord | null>;
@@ -51,13 +52,14 @@ export class ProductionReadyToSendSource implements ReadyToSendSource {
       opportunity.eventYear,
       opportunity.bookingId,
     );
-    const warning = warningFor(opportunity, draft);
+    const suppressed=await this.deps.marketingSuppressed?.(draft)??false;
+    const warning = suppressed?'Marketing opt-out: promotional delivery is blocked.':warningFor(opportunity, draft);
     return {
       draft,
       eventName,
       opportunityStatus: opportunity.status,
       ownerVisible: true,
-      blocked: Boolean(warning && (opportunity.emailAutomationProtected || blockedStatuses.has(opportunity.status))),
+      blocked: suppressed || Boolean(warning && (opportunity.emailAutomationProtected || blockedStatuses.has(opportunity.status))),
       warning,
     };
   }

@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { beforeEach, afterEach, it, expect } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -11,6 +12,7 @@ beforeEach(async () => {
   await db.exec(
     `CREATE TABLE organizations(id uuid,name text,consolidated_into_id uuid,last_resort boolean DEFAULT false,region text);CREATE TABLE contacts(id uuid,email text);CREATE TABLE organization_contacts(organization_id uuid,contact_id uuid,active boolean);CREATE TABLE booking_opportunities(id uuid,booking_id uuid,organization_id uuid,event_year integer,status text,email_automation_protected boolean DEFAULT false,territory_exception_approved boolean DEFAULT false);CREATE TABLE bookings(id uuid,organization_id uuid);CREATE TABLE communication_blocks(id uuid,target_type text,organization_id uuid,contact_id uuid,normalized_email text,active boolean,reason text);CREATE TABLE office_email_drafts(id uuid,organization_id uuid,recipient_email text,event_year integer,state text);CREATE TABLE booking_opportunity_email_state(id uuid,organization_id uuid,recipient_email text,event_year integer,state text);CREATE TABLE outreach_dispatches(id uuid,draft_kind text,draft_id uuid,state text);CREATE TABLE follow_ups(id uuid,organization_id uuid,contact_id uuid,booking_id uuid,completed_at timestamptz,due_at timestamptz,kind text);`,
   );
+  await installMarketingSuppressionTestSchema(db);
   org = randomUUID();
   contact = randomUUID();
   await db.query(

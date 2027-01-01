@@ -1,3 +1,4 @@
+import { MarketingOptOutBadge } from "@/components/profiles/marketing-opt-out-badge";
 import { ProfileCalendarAction } from "@/components/profiles/profile-calendar-action";
 import { ProfileDeadlines } from "@/features/deadline-rules/reminders";
 import { ProfileLegOperations } from '@/components/bookings/profile-leg-operations';
@@ -213,6 +214,7 @@ export default function EventProfilePage() {
 
   return (
     <ProfilePageFrame>
+        {profileId ? <MarketingOptOutBadge profileId={profileId} /> : null}
         <FollowUpDialog key={profileId} open={followUpOpen} onOpenChange={changeFollowUpOpen} profileId={profileId} profileName={profileLabel} contactId={contactId ?? data.selectedContactId} bookingId={bookingId} onSaved={() => { void loadProfile(); }} />
         {profileId ? <AssistantContextRegistration kind="organization" label={profileLabel} recordId={profileId} /> : null}
 

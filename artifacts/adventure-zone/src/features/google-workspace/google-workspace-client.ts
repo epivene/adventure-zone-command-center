@@ -478,13 +478,14 @@ export async function replyToGoogleProfileEmail(
   organizationId: string,
   conversationId: string,
   bodyText: string,
+  messagePurpose?: "marketing"|"contract"|"invoice"|"deposit"|"requested_information"|"booking_logistics",
 ): Promise<GoogleThreadDetail> {
   return responseJson<GoogleThreadDetail>(
     await apiFetch(
       `/google-workspace/profiles/${encodeURIComponent(organizationId)}/email-conversations/${encodeURIComponent(conversationId)}/reply`,
       {
         method: "POST",
-        body: JSON.stringify({ bodyText }),
+        body: JSON.stringify({ bodyText, ...(messagePurpose?{messagePurpose}:{}) }),
       },
     ),
   );

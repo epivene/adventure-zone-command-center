@@ -92,7 +92,7 @@ export class ReadyToSendService {
   }) {}
 
   async summary(): Promise<ReadyToSendSummary> {
-    const rows = (await this.deps.source.list()).filter((row) => outboxState(row.draft.state));
+    const rows = (await this.deps.source.list()).filter((row) => outboxState(row.draft.state) && !row.blocked);
     const items = rows.map((row): ReadyToSendItem => ({
       draftId: row.draft.id,
       opportunityId: row.draft.opportunityId,

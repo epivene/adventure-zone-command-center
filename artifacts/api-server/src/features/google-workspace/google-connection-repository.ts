@@ -1,3 +1,5 @@
+import { suppressionError } from "../marketing-suppression/policy";
+import { MarketingSuppressionService } from "../marketing-suppression/service";
 import {createAssistantTimedCalendarClient} from "./calendar/assistant-timed-calendar-client";
 import { rawCalendarFactQuery } from "@/features/outreach-planner/outreach-raw-reconciliation";
 import { pool as defaultPool } from "@workspace/db";
@@ -174,8 +176,28 @@ export class PostgresGoogleConnectionRepository {
   }) {
     this.pool = options?.pool ?? (defaultPool as unknown as GoogleConnectionSqlPool);
     this.providedEnvironment = options?.environment;
-    this.createClient = options?.createClient ?? createGoogleWorkspaceReadClient;
-    this.createDeliveryClient = options?.createDeliveryClient ?? createGoogleGmailDeliveryClient;
+    const suppression = new MarketingSuppressionService(this.pool);
+    const checkSuppression=async(raw:string,sending=false)=>{
+      try {
+        const status=await suppression.assertRaw(raw);
+        if(sending && status.purpose==='marketing')await suppression.assertSyncReady();
+        return status;
+      }catch(error){
+        if((error as {code?:string})?.code?.startsWith('MARKETING_'))throw error;
+        throw suppressionError('MARKETING_SUPPRESSION_CHECK_UNAVAILABLE');
+      }
+    };
+    const createRead = options?.createClient ?? createGoogleWorkspaceReadClient;
+    this.createClient = (input) => {
+      const client=createRead(input);
+      const create=client.createGmailDraft?.bind(client), update=client.updateGmailDraft?.bind(client);
+      if(create) client.createGmailDraft=async (data)=>{await checkSuppression(data.raw);return create(data);};
+      if(update) client.updateGmailDraft=async (data)=>{await checkSuppression(data.raw);return update(data);};
+      return client;
+    };
+    this.createDeliveryClient = options?.createDeliveryClient ?? ((input) => createGoogleGmailDeliveryClient({ ...input,
+      checkMarketing: raw => checkSuppression(raw,true),
+    }));
     this.createCalendarClient = options?.createOperationalCalendarClient ?? createCalendarClient;
   }
 

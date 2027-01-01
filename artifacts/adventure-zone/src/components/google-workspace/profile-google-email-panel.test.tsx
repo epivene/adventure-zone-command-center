@@ -235,6 +235,7 @@ describe("ProfileGoogleEmailPanel", () => {
         "org-1",
         "conversation-1",
         "We are available.",
+        "marketing",
       ),
     );
     expect(screen.getByLabelText("Reply from the app")).toHaveValue("");

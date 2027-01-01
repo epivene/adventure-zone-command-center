@@ -14,11 +14,13 @@ const button =
   "min-h-11 rounded-md border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
 export function ComDraftPanel({
   profileId,
+  contactId,
   name,
   eventYear,
   onClose,
 }: {
   profileId: string;
+  contactId?: string | null;
   name: string;
   eventYear?: number | null;
   onClose: () => void;
@@ -37,6 +39,7 @@ export function ComDraftPanel({
     setCopied(false);
     apiPost<Context>("/com/draft-context", {
       profileId,
+      ...(contactId?{contactId}:{}),
       purpose,
       ...(eventYear ? { eventYear } : {}),
       ...(templateId ? { templateId } : {}),
@@ -59,7 +62,7 @@ export function ComDraftPanel({
     return () => {
       cancelled = true;
     };
-  }, [profileId, purpose, templateId, eventYear]);
+  }, [profileId, contactId, purpose, templateId, eventYear]);
   async function copy() {
     try {
       await navigator.clipboard.writeText(

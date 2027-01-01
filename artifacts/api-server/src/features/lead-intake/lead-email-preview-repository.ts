@@ -1,3 +1,4 @@
+import { suppressionForDrizzle } from "../marketing-suppression/drizzle";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import type { db as database } from "@/db/client";
 import {
@@ -166,6 +167,8 @@ export class LeadEmailPreviewRepository {
       contactId: lead.contactId,
       recipientEmail: lead.recipientEmail,
     });
+    const suppressed=await suppressionForDrizzle(tx).matches([lead.recipientEmail],lead.organizationId??undefined);
+    if(suppressed.length)blocks.push({id:suppressed[0].id,active:true,targetType:'recipient_email',normalizedEmail:lead.recipientEmail.toLowerCase(),reason:'Permanent marketing opt-out'} as any);
     const expected = APPROVED_LEAD_INTRODUCTION_2026;
     const [template] = await tx.select({
       id: communicationTemplates.id,
