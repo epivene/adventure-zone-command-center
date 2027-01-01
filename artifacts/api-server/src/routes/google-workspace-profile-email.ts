@@ -1,3 +1,4 @@
+import { transactionalPurposes, type MessagePurpose } from "../features/marketing-suppression/policy";
 import { Router, type IRouter, type Request } from "express";
 import { z } from "zod";
 
@@ -46,6 +47,7 @@ type ReplyAccess = {
     organizationId: string;
     conversationId: string;
     bodyText: string;
+    messagePurpose?: MessagePurpose;
     actorId: string;
   }): Promise<{
     conversation: ArchivedProfileEmailThread;
@@ -57,6 +59,7 @@ type ReplyAccess = {
 type OwnerRequest = Request & { userId?: string };
 const replySchema = z.object({
   bodyText: z.string().trim().min(1).max(100_000),
+  messagePurpose: z.enum(["marketing",...transactionalPurposes]).optional(),
 }).strict();
 
 type FileAccess = {
@@ -79,6 +82,7 @@ function errorCode(error: unknown): string {
 }
 
 function errorStatus(code: string): number {
+  if(code.startsWith("MARKETING_"))return 409;
   if (
     code === "GOOGLE_WORKSPACE_NOT_CONNECTED" ||
     code === "GOOGLE_WORKSPACE_NOT_AUTHENTICATED" ||
@@ -411,6 +415,7 @@ export function createGoogleWorkspaceProfileEmailRouter(options?: {
           organizationId: req.params.organizationId,
           conversationId: req.params.conversationId,
           bodyText: parsed.data.bodyText,
+          ...(parsed.data.messagePurpose?{messagePurpose:parsed.data.messagePurpose}:{}),
           actorId:
             ((req as OwnerRequest).userId || "owner").trim() || "owner",
         });

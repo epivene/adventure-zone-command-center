@@ -1,3 +1,4 @@
+import { purposeForCategory } from "../marketing-suppression/message-purpose";
 import type {
   DispatchSafety,
   DispatchClaim,
@@ -115,6 +116,7 @@ export class OfficeEmailSendCoordinator {
         recovered?.confirmation ??
         (await this.deps.delivery.send({
           ...content,
+          messagePurpose:purposeForCategory(claimed.templateCategory),
           ...(claim
             ? {
                 beforeSend: () =>

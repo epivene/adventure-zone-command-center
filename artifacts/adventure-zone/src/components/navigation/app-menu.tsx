@@ -77,6 +77,7 @@ const adminToolsGroups: MenuGroup[] = [
       { href: "/settings/packages-resources", label: "Packages & resources" },
       { href: "/settings/call-scripts", label: "Call scripts" },
       { href: "/settings/communication-templates", label: "Email templates" },
+      { href: "/settings/marketing-suppressions", label: "Marketing opt-outs" },
     ],
   },
   {

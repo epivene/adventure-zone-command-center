@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, describe, expect, it } from "vitest";
 import { FollowUpWorkflow } from "./workflow-service";
@@ -24,6 +25,7 @@ async function setup() {
     INSERT INTO bookings(id,organization_id,name,status) VALUES('${booking}','${org}','County Fair','contacted');
     INSERT INTO follow_ups(id,organization_id,booking_id,kind,due_at) VALUES('${id}','${org}','${booking}','Ask about quote','2026-10-24T18:00:00Z');
   `);
+  await installMarketingSuppressionTestSchema(db);
   await ensureFollowUpWorkflowSchema(db);
   await ensureFollowUpWorkflowSchema(db);
   const service = new FollowUpWorkflow(

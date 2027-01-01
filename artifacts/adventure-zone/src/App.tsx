@@ -1,3 +1,4 @@
+import MarketingSuppressionsPage from "@/pages/MarketingSuppressionsPage";
 import BookingWorkPage from "./pages/BookingWorkPage";
 import ProfileDuplicatesPage from "./pages/ProfileDuplicatesPage";
 import { RemindersProvider, RemindersPage } from "@/features/deadline-rules/reminders";
@@ -428,6 +429,7 @@ function AdminProtectedApp() {
           <Route path="/settings/event-date-coverage" component={EventDateCoveragePage} />
           <Route path="/settings/google-workspace/backup"><DriveBackupPage /></Route>
           <Route path="/settings/google-workspace"><SettingsGoogleWorkspacePage /></Route>
+          <Route path="/settings/marketing-suppressions" component={MarketingSuppressionsPage} />
           <Route path="/settings" component={SettingsStub} />
           <Route path="/quick-add"><CallsRedirect addMode /></Route>
           <Route path="/office-coordinator" component={OfficeCoordinatorAdminPage} />

@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { it, expect } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { ensureAssistantWorkspaceSchema } from "../../db/assistant-workspace-startup-migration";
@@ -20,6 +21,7 @@ it("retains inactive drafts but rejects edits, provider starts and send review c
   const db = new PGlite();
   try {
     await ensureAssistantWorkspaceSchema(db);
+    await installMarketingSuppressionTestSchema(db);
     const conversations = new ConversationStore(db),
       drafts = new DraftStore(db);
     const c = await conversations.create("owner", "Read-only draft");
@@ -99,6 +101,7 @@ it("requires provider draft work to settle before moving a conversation", async 
   const db = new PGlite();
   try {
     await ensureAssistantWorkspaceSchema(db);
+    await installMarketingSuppressionTestSchema(db);
     const conversations = new ConversationStore(db),
       drafts = new DraftStore(db);
     for (const status of ["saving", "sending", "uncertain"]) {
@@ -123,6 +126,7 @@ it("owns drafts, preserves recipients during edits and rejects stale revisions",
   const db = new PGlite();
   try {
     await ensureAssistantWorkspaceSchema(db);
+    await installMarketingSuppressionTestSchema(db);
     const c = await new ConversationStore(db).create("owner", "Draft");
     const store = new DraftStore(db);
     const draft = await store.create("owner", c.id, {

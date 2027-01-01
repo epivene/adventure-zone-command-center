@@ -1,8 +1,10 @@
+import { MarketingSuppressionService } from "../marketing-suppression/service";
 import { z } from "zod";
 import { WorkflowError, type WorkflowSql } from "./workflow-types";
 export const comContextInput = z
   .object({
     profileId: z.string().uuid(),
+    contactId: z.string().uuid().optional(),
     eventYear: z.coerce.number().int().min(2000).max(2200).optional(),
     purpose: z
       .enum(["new_outreach", "follow_up", "reply"])
@@ -81,6 +83,17 @@ export async function previewComDraft(db: WorkflowSql, raw: unknown) {
 }
 export async function readComDraftContext(db: WorkflowSql, raw: unknown) {
   const input = comContextInput.parse(raw);
+  const suppression = new MarketingSuppressionService(db);
+  let marketingOptOuts=await suppression.profileStatus(input.profileId);
+  if(input.contactId) {
+    const contact=(await db.query(`SELECT c.email FROM contacts c WHERE c.id=$1 AND (
+      (to_jsonb(c)->>'organization_id')::uuid=$2 OR EXISTS(SELECT 1 FROM organization_contacts oc WHERE oc.contact_id=c.id AND oc.organization_id=$2 AND oc.active=true)
+    )`,[input.contactId,input.profileId])).rows[0];
+    if(!contact?.email)throw new WorkflowError('CONTACT_NOT_LINKED',409,'Choose an active linked contact with an email address.');
+    marketingOptOuts=await suppression.matches([contact.email],input.profileId);
+  }
+  if(input.purpose!=='reply' && marketingOptOuts.length)
+    throw new WorkflowError('MARKETING_RECIPIENT_SUPPRESSED',409,'Marketing opt-out: choose a contact whose email is not opted out. Contracts and requested booking information remain available.');
   const categories = {
     new_outreach: ["outreach", "lead_introduction"],
     follow_up: ["follow_up", "rebooking"],
@@ -135,6 +148,7 @@ export async function readComDraftContext(db: WorkflowSql, raw: unknown) {
     );
   const selected = templates.rows.length === 1 ? templates.rows[0] : null;
   return {
+    marketingOptOuts,
     profile,
     requestedEventYear: input.eventYear ?? null,
     purpose: input.purpose,

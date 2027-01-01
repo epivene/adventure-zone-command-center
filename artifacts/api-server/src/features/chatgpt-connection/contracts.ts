@@ -136,6 +136,7 @@ export type ContextItem = {
   [key: string]: unknown;
 };
 export type ProfileContext = {
+  marketingPreferences?: unknown;
   profile: ProfileSummary;
   requestedEventYear: number | null;
   sections: Record<string, Page<ContextItem>>;

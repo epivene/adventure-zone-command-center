@@ -1,3 +1,4 @@
+import { suppressionForDrizzle } from "../marketing-suppression/drizzle";
 import { sql } from "drizzle-orm";
 import type { QueryDatabase } from "./outreach-sources";
 import { normalizeCommunicationBlockEmail } from "../lead-intake/communication-block-policy";
@@ -41,6 +42,10 @@ export async function outreachDispatchProtection(
     templateCategory?: string | null;
   },
 ): Promise<string | null> {
+  if (target.purpose !== 'administrative' && !['contract','payment','insurance'].includes(target.templateCategory??'')) {
+    if((await suppressionForDrizzle(db).matches(target.recipientEmail?[target.recipientEmail]:[],target.organizationId)).length)
+      return 'DO NOT SEND: Marketing opt-out. Affirmative consent is required before promotional outreach.';
+  }
   const block = await outreachContactBlock(db, target);
   if (block) return block;
   const result = await db.execute(sql`select g.last_resort,g.region,o.id,

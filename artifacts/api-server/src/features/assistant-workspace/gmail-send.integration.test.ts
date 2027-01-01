@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createHash, randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
@@ -21,6 +22,7 @@ beforeEach(async () => {
   await db.exec(
     `CREATE TABLE contacts(id uuid,email text);CREATE TABLE organization_contacts(organization_id uuid,contact_id uuid,active boolean);CREATE TABLE outreach_dispatches(id uuid,draft_kind text,draft_id uuid,state text,payload jsonb,confirmation jsonb,created_at timestamptz DEFAULT now());CREATE TABLE approval_test_log(note text);`,
   );
+  await installMarketingSuppressionTestSchema(db);
 });
 afterEach(async () => {
   await db.close();

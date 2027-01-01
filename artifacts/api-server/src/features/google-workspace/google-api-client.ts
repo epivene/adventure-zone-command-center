@@ -1,3 +1,4 @@
+import { promotionalContent, attestPurpose, type MessagePurpose } from "../marketing-suppression/policy";
 import { createMailboxChangeClient, SyncFailure } from './google-mailbox-sync-client';
 import {scheduledGoogleFetch} from './google-scheduled-request-budget';
 import type {
@@ -88,20 +89,22 @@ export function buildGmailRawMessage(input: {
   bodyFormat?: "plain_text" | "html";
   inReplyTo?: string;
   references?: string;
+  messagePurpose?: MessagePurpose;
 }): string {
   const to = gmailHeader(input.to).toLowerCase();
   const subject = gmailHeader(input.subject);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !input.body) throw clientError("GOOGLE_WORKSPACE_GMAIL_MESSAGE_INVALID");
   const encodedSubject = /^[\x20-\x7E]+$/.test(subject) ? subject : `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
+  const compliance = (input.messagePurpose ?? 'marketing') === 'marketing' ? promotionalContent(to,input.body,input.bodyFormat==='html') : {body:input.body,headers:[]};
   const mimeType = input.bodyFormat === "html" ? "text/html" : "text/plain";
   const mime = [
-    "MIME-Version: 1.0", `To: ${to}`, `Subject: ${encodedSubject}`,
+    "MIME-Version: 1.0", `To: ${to}`, `Subject: ${encodedSubject}`, ...compliance.headers,
     ...(input.inReplyTo ? [`In-Reply-To: ${gmailHeader(input.inReplyTo)}`] : []),
     ...(input.references ? [`References: ${gmailHeader(input.references)}`] : []),
     `Content-Type: ${mimeType}; charset=UTF-8`, "Content-Transfer-Encoding: base64", "",
-    wrapBase64(Buffer.from(input.body, "utf8").toString("base64")),
+    wrapBase64(Buffer.from(compliance.body, "utf8").toString("base64")),
   ].join("\r\n");
-  return Buffer.from(mime, "utf8").toString("base64url");
+  return attestPurpose(Buffer.from(mime, "utf8").toString("base64url"),input.messagePurpose??"marketing");
 }
 
 function scopeList(value: unknown): string[] {

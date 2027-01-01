@@ -67,6 +67,7 @@ export function createGoogleGmailDeliveryClient(input: {
   refreshToken: string;
   fetcher?: GoogleWorkspaceFetch;
   timeoutMs?: number;
+  checkMarketing?: (raw: string) => Promise<unknown>;
 }): GoogleGmailDeliveryClient {
   const fetcher = input.fetcher ?? fetch;
   const refreshToken = input.refreshToken.trim();
@@ -163,6 +164,7 @@ export function createGoogleGmailDeliveryClient(input: {
       return bounded(
         "GOOGLE_WORKSPACE_GMAIL_SEND_OUTCOME_UNCERTAIN",
         async (token, signal) => {
+          await input.checkMarketing?.(safeRaw);
           const response = await fetcher(`${gmailMessagesEndpoint}/send`, {
             method: "POST",
             headers: {
@@ -206,6 +208,7 @@ export function createGoogleGmailDeliveryClient(input: {
       return bounded(
         "GOOGLE_WORKSPACE_GMAIL_DRAFT_OUTCOME_UNCERTAIN",
         async (token, signal) => {
+          await input.checkMarketing?.(safeRaw);
           const response = await fetcher(
             `${gmailDraftsEndpoint}/${safeDraftId}`,
             {
@@ -248,10 +251,21 @@ export function createGoogleGmailDeliveryClient(input: {
 
     async sendGmailDraft({ draftId, raw, threadId, beforeSend }) {
       const safeDraftId = validDraftId(draftId);
-      const safeRaw = raw === undefined ? undefined : validRaw(raw);
+      let safeRaw = raw === undefined ? undefined : validRaw(raw);
       return bounded(
         "GOOGLE_WORKSPACE_GMAIL_SEND_OUTCOME_UNCERTAIN",
         async (token, signal) => {
+          if (input.checkMarketing) {
+            if (!safeRaw) {
+              const current = await fetcher(`${gmailDraftsEndpoint}/${safeDraftId}?format=raw`, {headers:{authorization:`Bearer ${token}`},signal});
+              const draft = await responseJson(current);
+              const message = draft.message as { raw?: string; threadId?: string } | undefined;
+              if(!current.ok || !message?.raw) throw clientError('GOOGLE_WORKSPACE_GMAIL_DRAFT_READ_REQUIRED');
+              safeRaw=validRaw(message.raw);
+              threadId=message.threadId;
+            }
+            await input.checkMarketing(safeRaw);
+          }
           const response = await fetcher(`${gmailDraftsEndpoint}/send`, {
             method: "POST",
             headers: {

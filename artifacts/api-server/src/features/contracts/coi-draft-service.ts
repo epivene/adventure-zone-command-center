@@ -254,7 +254,7 @@ export class GoogleCoiGmailDraftProvider implements CoiGmailDraftProvider {
   async createDraft(input: { to: string; subject: string; body: string }) {
     const connected = await this.connection.createGmailDraftClient();
     if (!connected) throw Object.assign(new Error("Google Workspace is not connected."), { code: "GOOGLE_WORKSPACE_NOT_CONNECTED" });
-    const created = await connected.client.createGmailDraft({ raw: buildGmailRawMessage(input) });
+    const created = await connected.client.createGmailDraft({ raw: buildGmailRawMessage({...input,messagePurpose:"contract"}) });
     return { connectionId: connected.connectionId, draftId: created.draftId, messageId: created.messageId };
   }
 }

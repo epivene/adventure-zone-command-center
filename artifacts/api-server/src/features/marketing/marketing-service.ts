@@ -1,3 +1,4 @@
+import { suppressionForDrizzle } from "../marketing-suppression/drizzle";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { db as appDatabase } from "@/db/client";
@@ -199,6 +200,7 @@ export class MarketingService {
           ) ? "communication_block"
         : seen.has(email) ? "duplicate_email"
         : null;
+      if(!reason && (await suppressionForDrizzle(this.database).matches([email],row.organizationId)).length)reason='marketing_opt_out';
       if (reason) {
         excluded.push({ organizationId: row.organizationId, contactId: row.contactId, email, reason });
         continue;
@@ -452,7 +454,10 @@ export class MarketingService {
       if (!claim) continue;
       const [recipient] = await this.database.select().from(marketingCampaignRecipients).where(eq(marketingCampaignRecipients.id, delivery.recipientId)).limit(1);
       try {
-        const result = await mail.send({ to: recipient!.recipientEmail, subject: recipient!.subject, body: recipient!.body });
+        await suppressionForDrizzle(this.database).assertRecipients([recipient!.recipientEmail], 'marketing', recipient!.organizationId);
+        const result = await mail.send({ to: recipient!.recipientEmail, subject: recipient!.subject, body: recipient!.body,
+          beforeSend:()=>suppressionForDrizzle(this.database).assertRecipients([recipient!.recipientEmail], 'marketing', recipient!.organizationId),
+        });
         await this.database.update(marketingCampaignDeliveries).set({
           state: "sent", providerMessageId: result.messageId, sentAt: new Date(), lastError: null, updatedAt: new Date(),
         }).where(and(eq(marketingCampaignDeliveries.id, delivery.id), eq(marketingCampaignDeliveries.claimToken, claimToken)));

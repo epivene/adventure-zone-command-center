@@ -1,3 +1,4 @@
+import { installMarketingSuppressionTestSchema } from "../marketing-suppression/test-schema";
 import { it, expect, beforeEach, afterEach } from "vitest";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
@@ -16,6 +17,7 @@ beforeEach(async () => {
   await db.exec(
     `CREATE TABLE organizations(id uuid PRIMARY KEY,consolidated_into_id uuid);CREATE TABLE organization_contacts(organization_id uuid,contact_id uuid,active boolean);CREATE TABLE bookings(id uuid,organization_id uuid);CREATE TABLE follow_ups(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),organization_id uuid,contact_id uuid,booking_id uuid,kind text,due_at timestamptz,completed_at timestamptz,outcome text,next_follow_up_id uuid,organization_location_id uuid,created_at timestamptz,updated_at timestamptz);`,
   );
+  await installMarketingSuppressionTestSchema(db);
   const org = randomUUID(),
     contact = randomUUID();
   await db.query("INSERT INTO organizations VALUES($1,NULL)", [org]);

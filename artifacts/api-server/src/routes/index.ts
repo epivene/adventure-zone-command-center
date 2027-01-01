@@ -1,3 +1,4 @@
+import marketingSuppressionRouter from "./marketing-suppression";
 import { createProfileDuplicatesRouter } from "./profile-duplicates";
 import { createDeadlineRulesRouter } from "./deadline-rules";
 import { createBookingDateRepairsRouter } from "./booking-date-repairs";
@@ -194,6 +195,7 @@ const inboundVoicemailService = new InboundVoicemailService(db, () => {
   return new TwilioComputerVoiceProvider(config.config.voiceConfig);
 });
 
+router.use(marketingSuppressionRouter);
 router.use(healthRouter);
 router.use(authRouter);
 router.use(createAgentTaxRouter());

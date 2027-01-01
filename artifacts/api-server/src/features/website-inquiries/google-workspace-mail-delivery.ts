@@ -19,9 +19,9 @@ export function createGoogleWorkspaceMailDelivery(
   return {
     async send(input) {
       const connected = await connection.createGmailDeliveryClient();
-      if (!connected) return createFallback().send(input);
+      if (!connected) return createFallback().send({...input,messagePurpose:"requested_information"});
       const sent = await connected.client.sendGmailMessage({
-        raw: buildGmailRawMessage(input),
+        raw: buildGmailRawMessage({...input,messagePurpose:"requested_information"}),
       });
       return { messageId: sent.messageId };
     },

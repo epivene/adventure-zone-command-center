@@ -19,6 +19,7 @@ function providerFailure(error: unknown): OfficeGmailProviderError {
     error && typeof error === "object" && "code" in error
       ? String((error as { code?: unknown }).code)
       : "";
+  if(sourceCode.startsWith("MARKETING_")) return new OfficeGmailProviderError(sourceCode);
   if (sourceCode.includes("OUTCOME_UNCERTAIN")) {
     return new OfficeGmailProviderError(
       sourceCode.includes("SEND")

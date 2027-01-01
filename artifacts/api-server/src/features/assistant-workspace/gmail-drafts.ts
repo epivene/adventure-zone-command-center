@@ -1,3 +1,5 @@
+import { pool } from "@workspace/db";
+import { purposeForTemplate } from "../marketing-suppression/message-purpose";
 import { createHash } from "node:crypto";
 import type { ActionIntent, RunContext, ToolResult } from "./contracts";
 import type { MutationAdapter } from "./action-executor";
@@ -124,6 +126,7 @@ export function gmailDraftAdapter(
       });
     }
     return buildDraftMime({
+      messagePurpose: await purposeForTemplate(pool,draft.content.templateId),
       ...draft.content,
       messageId: draft.messageId,
       inReplyTo,

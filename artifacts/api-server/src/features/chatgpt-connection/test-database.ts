@@ -1,3 +1,4 @@
+import { marketingSuppressionMigration } from "../marketing-suppression/schema";
 // Local SQL fixture uses production column names; no application runtime or providers.
 import { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
@@ -7,6 +8,7 @@ export async function fixture() {
   const db = new PGlite();
   await ensureChatGPTConnectionSchema(db);
   await db.exec(fixtureSql);
+  await db.exec(marketingSuppressionMigration);
   const principal: ConnectionPrincipal = {
     ownerId: "owner",
     connectionId: randomUUID(),

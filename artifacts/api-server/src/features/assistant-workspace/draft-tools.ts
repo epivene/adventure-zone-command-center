@@ -1,3 +1,4 @@
+import { promotionalContent, attestPurpose, readUnsubscribeToken, type MessagePurpose } from "../marketing-suppression/policy";
 import { parse } from "parse5";
 import { createHash } from "node:crypto";
 import { sanitizeCustomEmailHtml } from "../communication-templates/email-template-compiler";
@@ -79,6 +80,7 @@ const base64 = (v: string | Uint8Array) =>
 export function buildDraftMime(
   input: DraftContent & {
     messageId: string;
+    messagePurpose?: MessagePurpose;
     inReplyTo: string | null;
     references: string[];
     text: string;
@@ -110,6 +112,7 @@ export function buildDraftMime(
   const subject = header(input.subject);
   const lines = [
     "MIME-Version: 1.0",
+    ...(input.messagePurpose && input.messagePurpose!=='marketing'?[]:promotionalContent(input.to[0],input.html,true).headers),
     `To: ${addresses(input.to)}`,
     ...(input.cc.length ? [`Cc: ${addresses(input.cc)}`] : []),
     `Subject: =?UTF-8?B?${Buffer.from(subject).toString("base64")}?=`,
@@ -152,7 +155,7 @@ export function buildDraftMime(
     );
   }
   lines.push(`--${boundary}--`, "");
-  return Buffer.from(lines.join("\r\n")).toString("base64url");
+  return attestPurpose(Buffer.from(lines.join("\r\n")).toString("base64url"),input.messagePurpose??"marketing");
 }
 export function assertApprovedDraftLinks(template: string, draft: string) {
   const links = (html: string) => {
@@ -166,10 +169,18 @@ export function assertApprovedDraftLinks(template: string, draft: string) {
     return values;
   };
   const approved = new Set(links(template));
+  const complianceLink=(link:string)=>{
+    if(!process.env.MARKETING_UNSUBSCRIBE_SECRET)return false;
+    if(link===`mailto:${process.env.MARKETING_REPLY_TO??'theadventurezone12@gmail.com'}?subject=Unsubscribe`)return true;
+    try {
+      const url=new URL(link),token=url.pathname.match(/^\/api\/marketing\/unsubscribe\/([\w-]+\.[\w-]+)$/)?.[1];
+      return !!token && !url.search && !url.hash && url.origin===process.env.MARKETING_PUBLIC_ORIGIN && !!readUnsubscribeToken(token);
+    }catch{return false;}
+  };
   if (
     links(draft).some(
       (link) =>
-        !approved.has(link) || !/^(https:\/\/|mailto:|tel:)/i.test(link),
+        (!approved.has(link) && !complianceLink(link)) || !/^(https:\/\/|mailto:|tel:)/i.test(link),
     )
   )
     throw new Error("ASSISTANT_UNAPPROVED_TEMPLATE_LINK");

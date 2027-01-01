@@ -1,8 +1,11 @@
+import { buildGmailRawMessage } from "../google-workspace/google-api-client";
+import { promotionalContent, type MessagePurpose } from "../marketing-suppression/policy";
 import net from "node:net";
 import tls from "node:tls";
 import { randomUUID } from "node:crypto";
 
 export type MailDeliveryInput = {
+  messagePurpose?: MessagePurpose;
   to: string;
   subject: string;
   body: string;
@@ -24,6 +27,7 @@ export type SmtpTransport = {
     to: string;
     subject: string;
     text: string;
+    extraHeaders?: string[];
     beforeSend?: () => Promise<void>;
   }): Promise<{ messageId: string }>;
 };
@@ -103,6 +107,7 @@ class BasicSmtpTransport implements SmtpTransport {
     to: string;
     subject: string;
     text: string;
+    extraHeaders?: string[];
     beforeSend?: () => Promise<void>;
   }): Promise<{ messageId: string }> {
     const from = sanitizeHeader(input.from, "From");
@@ -184,6 +189,7 @@ class BasicSmtpTransport implements SmtpTransport {
         `Message-ID: ${messageId}`,
         `Date: ${new Date().toUTCString()}`,
         "MIME-Version: 1.0",
+        ...(input.extraHeaders ?? []),
         "Content-Type: text/plain; charset=UTF-8",
         "Content-Transfer-Encoding: 8bit",
         "",
@@ -233,13 +239,16 @@ export function createMailDeliveryFromEnv(
     (process.env.OFFICE_MAIL_SMTP_SECURE ?? "false").toLowerCase() === "true";
   const transport = factory({ host, port, secure, user, password });
   return {
-    send: (input) =>
-      transport.send({
-        from,
-        to: input.to,
-        subject: input.subject,
-        text: input.body,
-        ...(input.beforeSend ? { beforeSend: input.beforeSend } : {}),
-      }),
+    async send(input) {
+      const purpose=input.messagePurpose??'marketing';
+      const compliance=purpose==='marketing'?promotionalContent(input.to,input.body,false):{body:input.body,headers:[]};
+      const raw=buildGmailRawMessage({...input,body:compliance.body,messagePurpose:purpose});
+      const {marketingSuppression}=await import('../marketing-suppression/runtime');
+      await marketingSuppression.assertRaw(raw);
+      if(purpose==='marketing')await marketingSuppression.assertSyncReady();
+      return transport.send({from,to:input.to,subject:input.subject,text:compliance.body,extraHeaders:compliance.headers,
+        beforeSend:async()=>{await input.beforeSend?.();await marketingSuppression.assertRaw(raw);if(purpose==='marketing')await marketingSuppression.assertSyncReady();},
+      });
+    },
   };
 }

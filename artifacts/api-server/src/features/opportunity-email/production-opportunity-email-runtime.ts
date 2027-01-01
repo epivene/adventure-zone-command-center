@@ -1,3 +1,4 @@
+import { marketingSuppression } from "../marketing-suppression/runtime";
 import { createProductionOutreachDispatch } from "../outreach-planner/production-outreach-dispatch";
 import { replayActualOutreach } from "../outreach-planner/outreach-events";
 import { recordSentEmailFollowUp } from "../follow-ups/sent-email-follow-up";
@@ -175,14 +176,23 @@ export async function createProductionOpportunityEmailRuntime() {
     },
     contextResolver,
     emailRepository: emails,
-    draftGenerator: writer,
+    draftGenerator: {generate:async input=>{
+      await marketingSuppression.assertRecipients([input.context.recipientEmail!], 'marketing', input.context.organizationId);
+      return writer.generate(input);
+    }},
     gmailDraftProvider: gmail,
     blockerSink: workflow,
-    rewriteAdapter: writer,
+    rewriteAdapter: {rewrite:async input=>{
+      const record=await emails.getById(input.draftId);
+      if(!record)throw new Error('EMAIL_DRAFT_NOT_FOUND');
+      await marketingSuppression.assertRecipients([record.recipientEmail],'marketing',record.organizationId);
+      return writer.rewrite(input);
+    }},
     workflowSink: workflow,
     promotion: new EarlyBirdPromoService(new EarlyBirdPromoRepository(db)),
   });
   const readySource = new ProductionReadyToSendSource({
+    marketingSuppressed:async draft=>(await marketingSuppression.matches([draft.recipientEmail],draft.organizationId)).length>0,
     emails,
     opportunities,
     profiles,
